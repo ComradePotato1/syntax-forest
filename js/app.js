@@ -14,11 +14,11 @@ import {
   unwrapNodeById,
   insertParentAbove,
   HistoryManager,
-} from './state.js?v=20261127a';
-import { buildPreset } from './presets.js?v=20261127a';
-import { generateForestLatex } from './latex-gen.js?v=20261127a';
-import { parseForestLatex } from './forest-parser.js?v=20261127a';
-import { renderTreeSvg } from './renderer.js?v=20261127a';
+} from './state.js?v=20261130b';
+import { buildPreset } from './presets.js?v=20261130b';
+import { generateForestLatex } from './latex-gen.js?v=20261130b';
+import { parseForestLatex } from './forest-parser.js?v=20261130b';
+import { renderTreeSvg } from './renderer.js?v=20261130b';
 
 const STORAGE_KEY = 'syntaxforest_autosave_v1';
 const SAVED_TREES_KEY = 'syntaxforest_saved_trees_v1';
@@ -261,12 +261,14 @@ function fitToView() {
 
 function positionFloatingBar() {
   if (ui.mode !== 'select' || !ui.selectedNodeId || !ui.lastLayout) {
-    nodeFloatBar.classList.add('hidden');
+    nodeFloatBar.classList.remove('visible');
+    nodeFloatBar.inert = true;
     return;
   }
   const m = ui.lastLayout.meta.get(ui.selectedNodeId);
   if (!m) {
-    nodeFloatBar.classList.add('hidden');
+    nodeFloatBar.classList.remove('visible');
+    nodeFloatBar.inert = true;
     return;
   }
   const sx = m.nodeBox.cx * ui.zoom + ui.panX;
@@ -279,7 +281,8 @@ function positionFloatingBar() {
   nodeFloatBar.querySelector('[data-q="box"]')?.classList.toggle('active', node.bracket?.kind === 'box');
   nodeFloatBar.querySelector('[data-q="roof"]')?.classList.toggle('active', node.edgeStyle === 'roof');
   nodeFloatBar.querySelector('[data-q="unpronounced"]')?.classList.toggle('active', Boolean(node.unpronounced));
-  nodeFloatBar.classList.remove('hidden');
+  nodeFloatBar.classList.add('visible');
+  nodeFloatBar.inert = false;
 }
 
 // ---------- NODE ACTIONS ----------
@@ -1079,7 +1082,21 @@ function screenToWorld(clientX, clientY) {
 
 function setupCanvasInteractions() {
   let panning = false;
+  let dragged = false;
   let panStart = { x: 0, y: 0, ox: 0, oy: 0 };
+
+  function deselectNode() {
+    if (ui.mode !== 'select' || !ui.selectedNodeId) return;
+    ui.selectedNodeId = null;
+    renderAll();
+  }
+
+  canvasWrap.closest('.workspace').addEventListener('click', (e) => {
+    if (svg.contains(e.target) || e.target.closest(
+      '#node-float-bar, #inline-edit-pop, button, input, select, textarea, label, a, [contenteditable]'
+    )) return;
+    deselectNode();
+  });
 
   svg.addEventListener('mousedown', (e) => {
     const nodeGrp = e.target.closest('.svg-node-group');
@@ -1118,6 +1135,7 @@ function setupCanvasInteractions() {
     }
 
     if (connGrp && ui.mode === 'select') {
+      ui.selectedNodeId = null;
       ui.selectedConnectorId = connGrp.getAttribute('data-connector-id');
       switchTab('connectors');
       renderAll();
@@ -1125,6 +1143,7 @@ function setupCanvasInteractions() {
     }
 
     if (calGrp && ui.mode === 'select') {
+      ui.selectedNodeId = null;
       ui.selectedCalloutId = calGrp.getAttribute('data-callout-id');
       switchTab('brackets');
       renderAll();
@@ -1134,6 +1153,7 @@ function setupCanvasInteractions() {
     // Pan background
     if (e.button === 0) {
       panning = true;
+      dragged = false;
       panStart = { x: e.clientX, y: e.clientY, ox: ui.panX, oy: ui.panY };
       svg.classList.add('panning');
     }
@@ -1141,8 +1161,12 @@ function setupCanvasInteractions() {
 
   window.addEventListener('mousemove', (e) => {
     if (panning) {
-      ui.panX = panStart.ox + (e.clientX - panStart.x);
-      ui.panY = panStart.oy + (e.clientY - panStart.y);
+      const dx = e.clientX - panStart.x;
+      const dy = e.clientY - panStart.y;
+      if (!dragged && Math.hypot(dx, dy) < 4) return;
+      dragged = true;
+      ui.panX = panStart.ox + dx;
+      ui.panY = panStart.oy + dy;
       applyTransform();
     } else if (ui.mode === 'connect' && ui.connectSourceId) {
       ui.mouseWorldPt = screenToWorld(e.clientX, e.clientY);
@@ -1150,10 +1174,11 @@ function setupCanvasInteractions() {
     }
   });
 
-  window.addEventListener('mouseup', () => {
+  window.addEventListener('mouseup', (e) => {
     if (panning) {
       panning = false;
       svg.classList.remove('panning');
+      if (!dragged && svg.contains(e.target)) deselectNode();
     }
   });
 

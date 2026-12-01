@@ -1,4 +1,4 @@
-import { colorToCss, isNodeEmpty } from './state.js?v=20261127a';
+import { colorToCss, isNodeEmpty } from './state.js?v=20261130b';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 

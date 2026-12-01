@@ -379,7 +379,11 @@ html, body {
 
 .node-float-bar {
   position: absolute;
-  transform: translate(-50%, 0);
+  transform: translate(-50%, 5px) scale(0.98);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 150ms ease, transform 150ms ease, visibility 150ms;
   background: var(--surface);
   border: 1px solid var(--border-strong);
   border-radius: 8px;
@@ -389,6 +393,15 @@ html, body {
   box-shadow: var(--shadow-md);
   z-index: 12;
   white-space: nowrap;
+}
+.node-float-bar.visible {
+  transform: translate(-50%, 0);
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  .node-float-bar { transition: none; }
 }
 .node-float-bar button {
   border: none;
@@ -788,6 +801,9 @@ html, body {
   text-anchor: middle;
   dominant-baseline: central;
   user-select: none;
+}
+.svg-text-line > tspan {
+  dominant-baseline: central;
 }
 .svg-edge { fill: none; }
 .svg-connector-hit {

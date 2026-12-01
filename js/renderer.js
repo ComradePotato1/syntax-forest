@@ -1,6 +1,31 @@
-import { colorToCss, isNodeEmpty } from './state.js?v=20261130b';
+import { colorToCss, isNodeEmpty } from './state.js?v=20261130c';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
+
+const LATEX_SYMBOLS = {
+  alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', epsilon: 'ϵ',
+  varepsilon: 'ε', zeta: 'ζ', eta: 'η', theta: 'θ', vartheta: 'ϑ',
+  iota: 'ι', kappa: 'κ', varkappa: 'ϰ', lambda: 'λ', mu: 'μ', nu: 'ν',
+  xi: 'ξ', omicron: 'ο', pi: 'π', varpi: 'ϖ', rho: 'ρ', varrho: 'ϱ',
+  sigma: 'σ', varsigma: 'ς', tau: 'τ', upsilon: 'υ', phi: 'ϕ',
+  varphi: 'φ', chi: 'χ', psi: 'ψ', omega: 'ω',
+  Alpha: 'Α', Beta: 'Β', Gamma: 'Γ', Delta: 'Δ', Epsilon: 'Ε',
+  Zeta: 'Ζ', Eta: 'Η', Theta: 'Θ', Iota: 'Ι', Kappa: 'Κ', Lambda: 'Λ',
+  Mu: 'Μ', Nu: 'Ν', Xi: 'Ξ', Omicron: 'Ο', Pi: 'Π', Rho: 'Ρ',
+  Sigma: 'Σ', Tau: 'Τ', Upsilon: 'Υ', Phi: 'Φ', Chi: 'Χ', Psi: 'Ψ', Omega: 'Ω',
+  digamma: 'ϝ', Digamma: 'Ϝ', varTheta: 'ϴ',
+  emptyset: '∅', varnothing: '∅', ldots: '…', cdots: '⋯',
+  prime: '′', infty: '∞', times: '×', cdot: '⋅', pm: '±',
+  neq: '≠', ne: '≠', leq: '≤', geq: '≥', in: '∈', notin: '∉',
+  subset: '⊂', subseteq: '⊆', cup: '∪', cap: '∩',
+  forall: '∀', exists: '∃', neg: '¬', land: '∧', lor: '∨',
+  rightarrow: '→', leftarrow: '←', leftrightarrow: '↔',
+  Rightarrow: '⇒', Leftarrow: '⇐', Leftrightarrow: '⇔',
+};
+
+function replaceLatexSymbols(text) {
+  return text.replace(/\\([a-zA-Z]+)/g, (command, name) => LATEX_SYMBOLS[name] ?? command);
+}
 
 function el(tag, attrs = {}, children = []) {
   const node = document.createElementNS(SVG_NS, tag);
@@ -27,9 +52,9 @@ function parseEm(val, fallbackPx) {
  * Converts a LaTeX-ish linguistic line into structured display spans for SVG rendering.
  */
 function formatRichLine(line) {
-  let raw = line.text || '';
+  let raw = replaceLatexSymbols(line.text || '');
   if (line.type === 'feature') {
-    const up = raw.toUpperCase();
+    const up = raw.replace(/\$/g, '').replace(/[a-z]/g, (letter) => letter.toUpperCase());
     let sym = `[${up}]`;
     if (line.featureKind === 'mf') sym = `[•${up}•]`;
     else if (line.featureKind === 'hf') sym = `[+${up}+]`;
@@ -69,9 +94,6 @@ function formatRichLine(line) {
   // Tokenize simple linguistic macros into SVG segments
   const segments = [];
   let s = raw
-    .replace(/\$\\emptyset\$|\\emptyset/g, '∅')
-    .replace(/\$\\varphi\$|\\varphi/g, 'φ')
-    .replace(/\$\\lambda\$/g, 'λ')
     .replace(/\\gap/g, '____')
     .replace(/\\wh/g, 'wh')
     .replace(/\\Wh/g, 'Wh')
@@ -113,14 +135,21 @@ function formatRichLine(line) {
     } else if (m[7] !== undefined) {
       segments.push({ text: `[Comp, ${m[7]}]` });
     } else if (m[8] !== undefined) {
-      // simple math like t_1 or \alpha
-      const mathM = m[8].match(/^([a-zA-Z]+)_\{?([^}]+)\}?$/);
-      if (mathM) {
-        segments.push({ text: mathM[1], italic: true });
-        segments.push({ text: mathM[2], sub: true });
-      } else {
-        segments.push({ text: m[8] });
+      const math = m[8];
+      const scriptRegex = /([_^])(?:\{([^{}]*)\}|([^{}]))/gu;
+      let mathLast = 0;
+      for (const script of math.matchAll(scriptRegex)) {
+        if (script.index > mathLast) {
+          segments.push({ text: math.slice(mathLast, script.index), italic: true });
+        }
+        segments.push({
+          text: script[2] ?? script[3],
+          sub: script[1] === '_',
+          sup: script[1] === '^',
+        });
+        mathLast = script.index + script[0].length;
       }
+      if (mathLast < math.length) segments.push({ text: math.slice(mathLast), italic: true });
     }
     last = tokenRegex.lastIndex;
   }
@@ -616,7 +645,10 @@ export function renderTreeSvg(svg, state, ui) {
         'font-style': 'italic',
         'font-size': '12.5',
         fill: color,
-      }, [b.label.trim()]));
+      }, formatRichLine({ text: b.label.trim() }).segments.map((seg) => el('tspan', {
+        'font-size': seg.sub || seg.sup ? '9' : '12.5',
+        'baseline-shift': seg.sup ? '5' : seg.sub ? '-3' : undefined,
+      }, [seg.text]))));
     }
   }
 
@@ -826,7 +858,10 @@ export function renderTreeSvg(svg, state, ui) {
         'font-style': c.labelItalic !== false ? 'italic' : 'normal',
         'font-size': '13',
         fill: color,
-      }, [c.label.trim()]));
+      }, formatRichLine({ text: c.label.trim() }).segments.map((seg) => el('tspan', {
+        'font-size': seg.sub || seg.sup ? '9.5' : '13',
+        'baseline-shift': seg.sup ? '5' : seg.sub ? '-3' : undefined,
+      }, [seg.text]))));
     }
 
     lConnectors.appendChild(cg);

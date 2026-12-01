@@ -14,11 +14,11 @@ import {
   unwrapNodeById,
   insertParentAbove,
   HistoryManager,
-} from './state.js?v=20261130b';
-import { buildPreset } from './presets.js?v=20261130b';
-import { generateForestLatex } from './latex-gen.js?v=20261130b';
-import { parseForestLatex } from './forest-parser.js?v=20261130b';
-import { renderTreeSvg } from './renderer.js?v=20261130b';
+} from './state.js?v=20261130c';
+import { buildPreset } from './presets.js?v=20261130c';
+import { generateForestLatex } from './latex-gen.js?v=20261130c';
+import { parseForestLatex } from './forest-parser.js?v=20261130c';
+import { renderTreeSvg } from './renderer.js?v=20261130c';
 
 const STORAGE_KEY = 'syntaxforest_autosave_v1';
 const SAVED_TREES_KEY = 'syntaxforest_saved_trees_v1';

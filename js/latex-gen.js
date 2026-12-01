@@ -1,4 +1,4 @@
-import { collectNodes, hexToTikzRgb, isNodeEmpty } from './state.js?v=20261130b';
+import { collectNodes, hexToTikzRgb, isNodeEmpty } from './state.js?v=20261130c';
 
 function formatColorOpt(color) {
   if (!color) return '';

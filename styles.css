@@ -222,6 +222,28 @@ html, body {
 .left-panel { border-right: 1px solid var(--border); padding: 10px; gap: 12px; }
 .right-panel { border-left: 1px solid var(--border); }
 
+.syntax-arrow-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  gap: 8px;
+  margin-top: auto;
+  padding: 10px;
+  border-radius: 8px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+.syntax-arrow-link svg { flex-shrink: 0; }
+.syntax-arrow-link:hover { background: var(--primary); color: #fff; }
+.syntax-arrow-link:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
 .palette-section {
   display: flex;
   flex-direction: column;
